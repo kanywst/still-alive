@@ -1,0 +1,553 @@
+:root {
+  color-scheme: dark;
+  --night: #22262e;
+  --quiet: #282d36; /* living card, no push for a year */
+  --lit: #4a5464; /* living card, pushed this week */
+  --ink: #f0f2f5;
+  --soft: #bcc3cd;
+  --line: #59616d;
+  --ground: #3d444f;
+  --stone: #6b7079;
+  --stone-face: #474b52;
+  --carved: #f1f2f3;
+  --carved-soft: #d3d5d8;
+  --mark-stone: #7d828a;
+  --mark-carve: #474b52;
+  --window: #ffd977;
+  --dark-window: #2c313a;
+  --slab: 'Hepta Slab Variable', 'Hiragino Sans', 'Noto Sans JP', serif;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --night: #d9dde2;
+  --quiet: #ced3d9;
+  --lit: #ffffff;
+  --ink: #1b1f26;
+  --soft: #434b57;
+  --line: #7c8592;
+  --ground: #aab1ba;
+  --stone: #8b9097;
+  --stone-face: #a9adb3;
+  --carved: #17191c;
+  --carved-soft: #2a2d31;
+  --mark-stone: #8b9097;
+  --mark-carve: #d0d3d7;
+  --window: #ffe9a3;
+  --dark-window: #39404b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+}
+body {
+  margin: 0 auto;
+  max-width: 1360px;
+  padding: 28px 40px 48px;
+  background: var(--night);
+  color: var(--ink);
+  font: 400 1rem/1.45 'Archivo Variable', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Header */
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+h1 {
+  font: 800 clamp(2.5rem, 6vw, 4rem) / 1 var(--slab);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.summary {
+  margin-top: 12px;
+  max-width: 62em;
+  font-size: 1.1875rem;
+  color: var(--soft);
+}
+.summary b,
+.summary a {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Filters */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 20px 0 14px;
+}
+button,
+select,
+input[type='search'] {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+button {
+  flex: none;
+  cursor: pointer;
+}
+button:hover {
+  background: var(--ground);
+}
+select option {
+  background: var(--night);
+  color: var(--ink);
+}
+input[type='search'] {
+  width: 210px;
+}
+::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+fieldset label {
+  position: relative;
+  cursor: pointer;
+}
+fieldset input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+fieldset label > span {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 3px solid transparent;
+  color: var(--soft);
+}
+fieldset label:hover > span {
+  color: var(--ink);
+}
+fieldset input:checked + span {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+fieldset input:focus-visible + span {
+  outline: 3px solid var(--ink);
+}
+.owner i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: var(--owner);
+}
+#count {
+  color: var(--soft);
+}
+
+/* The field: one mark per repository */
+.row {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: start;
+  border-bottom: 3px solid var(--ground);
+}
+.year {
+  font: 700 1.375rem/44px var(--slab);
+  text-decoration: none;
+}
+span.year {
+  color: var(--soft);
+  font-weight: 400;
+}
+a.year:hover {
+  text-decoration: underline;
+}
+.plots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  min-height: 44px;
+}
+.mark {
+  position: relative;
+  display: block;
+  width: 33px;
+  height: 44px;
+}
+.mark::before {
+  content: '';
+  position: absolute;
+  inset: 8px 3px 0;
+}
+.house::before {
+  background: var(--owner, var(--soft));
+  clip-path: polygon(50% 0, 100% 34%, 100% 100%, 0 100%, 0 34%);
+}
+/* The window: lit when pushed recently, dark after a quiet year. */
+.house i {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  background: color-mix(in oklab, var(--window) calc(var(--fresh) * 100%), var(--dark-window));
+}
+.stone::before {
+  inset: 12px 4px 0;
+  border-radius: 13px 13px 0 0;
+  background: linear-gradient(to top, var(--owner, var(--mark-stone)) 4px, var(--mark-stone) 4px);
+  transform: rotate(var(--tilt, 0deg));
+  transform-origin: 50% 100%;
+}
+.stone i {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  top: 24px;
+  height: 7px;
+  border: solid var(--mark-carve);
+  border-width: 2px 0;
+  transform: rotate(var(--tilt, 0deg));
+}
+.plots .mark:hover {
+  z-index: 1;
+  filter: brightness(1.25);
+}
+.mark.off {
+  opacity: 0.13;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 10px 0;
+  color: var(--soft);
+}
+.key span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.key .mark {
+  zoom: 0.62;
+}
+
+/* Yearly chart */
+.chart {
+  margin-top: 56px;
+}
+.chart h2 {
+  font: 700 1.375rem/1.2 var(--slab);
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+.started {
+  background: var(--ink);
+}
+.ended {
+  background: var(--mark-stone);
+}
+.scroll {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.chart ol {
+  display: flex;
+  min-width: max-content;
+  max-width: 900px;
+}
+.chart li {
+  flex: 1 0 64px;
+  text-align: center;
+}
+.bars {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px;
+  height: 154px;
+  border-bottom: 1px solid var(--line);
+}
+.bar {
+  position: relative;
+  width: 24px;
+  height: calc(var(--h) * 126px);
+  border-radius: 4px 4px 0 0;
+}
+.bar:not([data-n='0']) {
+  min-height: 3px;
+}
+.bar .v {
+  position: absolute;
+  inset: auto -4px 100%;
+  font-size: 0.9375rem;
+}
+.bar[data-n='0'] .v {
+  visibility: hidden;
+}
+.tick {
+  display: block;
+  padding-top: 4px;
+  color: var(--soft);
+}
+
+/* Timeline */
+#empty {
+  margin-top: 56px;
+  font-size: 1.1875rem;
+}
+.year-block {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  margin-top: 52px;
+}
+.year-block > h2 {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  font: 800 2.75rem/1 var(--slab);
+  letter-spacing: -0.03em;
+}
+.group + .group {
+  margin-top: 36px;
+}
+.group h3 {
+  margin-bottom: 14px;
+  font: 600 1.25rem/1.2 var(--slab);
+}
+.group ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr));
+  gap: 24px 18px;
+  align-items: end;
+}
+.repo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.repo h4 {
+  font: 700 1.1875rem/1.2 var(--slab);
+}
+.repo h4 a {
+  text-decoration: none;
+}
+.repo h4 a:hover {
+  text-decoration: underline;
+}
+.about {
+  display: -webkit-box;
+  margin-top: 8px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+.topics {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topics,
+.when {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 8px;
+  font-size: 0.9375rem;
+}
+.repo:target {
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
+}
+
+/* A house: the roof has the owner's color. It fills its row, so the last lines align. */
+.living {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  position: relative;
+  margin-top: 30px;
+  padding: 14px 18px 16px;
+  background: color-mix(in oklab, var(--lit) calc(var(--fresh) * 100%), var(--quiet));
+}
+.living::before {
+  content: '';
+  position: absolute;
+  inset: -30px 0 auto;
+  height: 30.5px;
+  background: var(--owner);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.living .about {
+  flex: 0 0 auto;
+}
+.living h4:nth-last-child(3),
+.living .about {
+  margin-bottom: auto;
+}
+.living .topics,
+.living .when {
+  color: color-mix(in oklab, var(--soft), var(--ink) 35%);
+}
+
+.grave {
+  padding: 36px 20px 16px;
+  border-radius: 125px 125px 3px 3px / 84px 84px 3px 3px;
+  background: var(--stone-face);
+  box-shadow: inset 0 0 0 3px var(--stone);
+  color: var(--carved-soft);
+  text-align: center;
+  transform: rotate(var(--tilt));
+  transform-origin: 50% 100%;
+}
+.grave h4 {
+  padding: 0 14px;
+  color: var(--carved);
+}
+.grave .years {
+  margin-top: 6px;
+  font: 500 1.25rem/1.2 var(--slab);
+  color: var(--carved);
+}
+.grave .when {
+  color: inherit;
+}
+.grave .facts {
+  justify-content: center;
+}
+
+footer {
+  margin-top: 72px;
+  color: var(--soft);
+}
+
+#tip {
+  position: fixed;
+  z-index: 2;
+  display: grid;
+  max-width: 300px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--night);
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  body {
+    padding: 20px 16px 40px;
+  }
+  .filters > input,
+  .filters > select {
+    flex: 1 1 150px;
+    width: auto;
+    min-width: 0;
+  }
+  .filters fieldset {
+    flex-basis: 100%;
+  }
+  .row {
+    grid-template-columns: 58px 1fr;
+  }
+  .year {
+    font-size: 1.125rem;
+  }
+  .plots .mark {
+    width: 28px;
+  }
+  .plots .mark::before {
+    left: 2px;
+    right: 2px;
+  }
+  .plots .stone i {
+    left: 8px;
+    right: 8px;
+  }
+  fieldset label > span {
+    padding: 0 10px;
+  }
+  .chart li {
+    flex-basis: 42px;
+  }
+  .bar {
+    width: 17px;
+  }
+  .tick {
+    font-size: 0.9375rem;
+  }
+  .year-block {
+    display: block;
+  }
+  .year-block > h2 {
+    position: static;
+    margin-bottom: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

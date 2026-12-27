@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.claude/
+.playwright-mcp/
+.env
+.DS_Store
+# written by scripts/fetch.mjs at build time
+src/data/

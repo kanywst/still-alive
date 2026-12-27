@@ -1,0 +1,58 @@
+---
+import type { Owner, Repo } from '../lib/site';
+import { daysBetween, duration, epitaph, freshness, shortDate, span, yearOf } from '../lib/site';
+
+interface Props {
+  repo: Repo;
+  owner: Owner;
+  id: string;
+  index: number;
+  now: string;
+}
+const { repo, owner, id, index, now } = Astro.props;
+const TILT = [-1.6, 1.1, -0.7, 1.8, -1.2, 0.6, 1.4];
+const end = repo.archivedAt ?? now;
+const lived = duration(daysBetween(repo.createdAt, end));
+const style = repo.archived
+  ? `--tilt:${TILT[index % TILT.length]}deg`
+  : `--fresh:${freshness(repo.pushedAt, now).toFixed(2)}`;
+---
+
+<li
+  id={id}
+  class:list={['repo', repo.archived ? 'grave' : 'living']}
+  style={style}
+  data-owner-color={owner.login}
+  data-owner={owner.login}
+  data-name={repo.name.toLowerCase()}
+  data-language={repo.language ?? ''}
+  data-state={repo.archived ? 'archived' : 'alive'}
+  data-started={yearOf(repo.createdAt)}
+  data-ended={repo.archivedAt ? yearOf(repo.archivedAt) : ''}
+>
+  <h4><a href={repo.url}>{repo.name}</a></h4>
+  {
+    repo.archived && <p class="years">{span(repo.createdAt, end)}</p>
+  }
+  {repo.description && <p class="about">{repo.archived ? epitaph(repo.description) : repo.description}</p>}
+  {
+    !repo.archived && repo.topics.length > 0 && (
+      <p class="topics">{repo.topics.slice(0, 4).join(', ')}</p>
+    )
+  }
+  <p class="when">
+    {
+      repo.archived
+        ? repo.archivedAtIsEstimate
+          ? `Archived. Last push ${shortDate(end)}`
+          : `Archived ${shortDate(end)} after ${lived}`
+        : `Last push ${shortDate(repo.pushedAt)}`
+    }
+  </p>
+  <p class="facts">
+    <span class="owner"><i></i>{owner.label}</span>
+    {repo.language && <span>{repo.language}</span>}
+    {repo.stars > 0 && <span>{repo.stars.toLocaleString('en')} {repo.stars === 1 ? 'star' : 'stars'}</span>}
+    {repo.fork && <span>fork</span>}
+  </p>
+</li>
