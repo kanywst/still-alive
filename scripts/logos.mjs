@@ -81,8 +81,8 @@ async function download(url) {
   return body.length && body.length <= MAX_BYTES ? body : null;
 }
 
-/** Trims the empty margin, shrinks, and says whether the picture needs a dark background. */
-export async function bake(input) {
+/** Trims the empty margin (`crop` also trims a plain background), shrinks, and says whether the picture needs a dark background. */
+export async function bake(input, crop = true) {
   const meta = await sharp(input).metadata();
   const side = Math.max(meta.width, meta.height);
   const vector = meta.format === 'svg';
@@ -90,7 +90,7 @@ export async function bake(input) {
   const density = vector ? Math.min(2400, Math.max(1, (72 * 900) / side)) : 72;
   const base = await sharp(input, { density, limitInputPixels: 60_000_000 }).resize(900, 900, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();
   const { isOpaque } = await sharp(base).stats();
-  const trimmed = isOpaque ? base : await sharp(base).trim({ threshold: 12 }).png().toBuffer().catch(() => base);
+  const trimmed = isOpaque && !crop ? base : await sharp(base).trim({ threshold: 12 }).png().toBuffer().catch(() => base);
   const { data, info } = await sharp(trimmed)
     .resize(360, 240, { fit: 'inside', withoutEnlargement: true })
     .ensureAlpha()
@@ -106,7 +106,10 @@ export async function bake(input) {
   if (ink < pixels * 0.01) return null;
   const { width, height } = info;
   // A picture with its own background sits on a plate of the same color, so no edge shows.
-  const corners = [0, width - 1, (height - 1) * width, height * width - 1].map((p) => [...data.subarray(p * 4, p * 4 + 4)]);
+  // Read it before trimming, which can leave the picture itself in the corners.
+  const full = await sharp(base).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = full.info;
+  const corners = [0, w - 1, (h - 1) * w, h * w - 1].map((p) => [...full.data.subarray(p * 4, p * 4 + 4)]);
   const solid = corners.every((c) => c[3] > 250 && c.every((v, i) => Math.abs(v - corners[0][i]) < 14));
   return {
     file: await sharp(data, { raw: { width, height, channels: 4 } }).webp({ quality: 88 }).toBuffer(),
@@ -129,7 +132,7 @@ export async function saveLogos(wanted, dir) {
     Array.from({ length: 12 }, async () => {
       for (let job; (job = queue.shift()); ) {
         for (const url of job.urls) {
-          const baked = await download(url).then((b) => b && bake(b)).catch(() => null);
+          const baked = await download(url).then((b) => b && bake(b, job.key.includes('/'))).catch(() => null);
           if (!baked) continue;
           found.set(job.key, { ...baked, hash: createHash('sha256').update(baked.file).digest('hex').slice(0, 16) });
           break;

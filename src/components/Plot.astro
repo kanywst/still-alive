@@ -42,7 +42,7 @@ const long = repo.name.length > 16;
     <span class:list={['face', repo.archived && ['stone', SHAPE[(index * 7) % SHAPE.length]]]}>
       {
         logo ? (
-          <img src={`${base}logos/${logo.file}`} width={logo.width} height={logo.height} alt="" loading="lazy" />
+          <img src={`${base}logos/${logo.file}`} width={logo.width} height={logo.height} alt="" loading="lazy" class:list={[logo.width > logo.height * 1.6 && 'wide']} />
         ) : (
           !repo.archived && (
             <span class:list={description ? 'blurb' : 'wordmark'} aria-hidden="true">
