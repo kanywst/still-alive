@@ -15,9 +15,9 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.1",
-    "@fontsource-variable/hepta-slab": "^6.0.1",
-    "astro": "^7.5.3"
+    "@fontsource-variable/cabin": "^6.0.1",
+    "astro": "^7.5.3",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

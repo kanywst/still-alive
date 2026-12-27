@@ -4,9 +4,11 @@
 // repository was archived. Without one it uses REST and falls back to the last push.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { loadConfig } from './config.mjs';
+import { loadConfig, snapshotKey } from './config.mjs';
+import { LOGO_DIRS, pickFromFiles, pickFromReadme, resolve, saveLogos } from './logos.mjs';
 
 const OUT = new URL('../src/data/repos.json', import.meta.url);
+const LOGOS = new URL('../public/logos/', import.meta.url);
 const API = 'https://api.github.com';
 
 const QUERY = `query ($login: String!, $cursor: String) {
@@ -44,6 +46,8 @@ export function fromGraphQL(node) {
 }
 
 export function fromREST(repo) {
+  // A fork can carry a last push from before it was forked.
+  const lastSeen = repo.pushed_at > repo.created_at ? repo.pushed_at : repo.created_at;
   return {
     owner: repo.owner.login,
     name: repo.name,
@@ -52,7 +56,7 @@ export function fromREST(repo) {
     createdAt: repo.created_at,
     pushedAt: repo.pushed_at ?? repo.created_at,
     archived: repo.archived,
-    archivedAt: repo.archived ? (repo.pushed_at ?? repo.created_at) : null,
+    archivedAt: repo.archived ? lastSeen : null,
     archivedAtIsEstimate: repo.archived,
     stars: repo.stargazers_count,
     language: repo.language ?? null,
@@ -60,6 +64,58 @@ export function fromREST(repo) {
     fork: repo.fork,
     private: repo.private,
   };
+}
+
+const READMES = ['README.md', 'readme.md', 'Readme.md', '.github/README.md'];
+const LOGO_FIELDS = [
+  ...READMES.map((file, i) => `r${i}: object(expression: "HEAD:${file}") { ... on Blob { text } }`),
+  ...LOGO_DIRS.map((dir, i) => `d${i}: object(expression: "HEAD:${dir}") { ... on Tree { entries { name type } } }`),
+].join('\n');
+
+/** Where each repository's logo might be, best first. */
+async function logoCandidates(repos, token) {
+  const jobs = [];
+  const add = (repo, readme, files) => {
+    const picks = [readme && pickFromReadme(readme, repo.name), pickFromFiles(files, repo.name)];
+    const urls = picks.flatMap((src) => (src && resolve(src, repo.owner, repo.name)) || []);
+    if (urls.length) jobs.push({ key: `${repo.owner}/${repo.name}`, urls });
+  };
+  const queue = [];
+  for (let i = 0; i < repos.length; i += 10) queue.push(repos.slice(i, i + 10));
+  const viaToken = async (batch) => {
+    const query = `query {${batch
+      .map((r, i) => `q${i}: repository(owner: ${JSON.stringify(r.owner)}, name: ${JSON.stringify(r.name)}) { ${LOGO_FIELDS} }`)
+      .join('\n')}}`;
+    const response = await request(`${API}/graphql`, token, { method: 'POST', body: JSON.stringify({ query }) });
+    const { data } = await response.json();
+    batch.forEach((repo, i) => {
+      const found = data?.[`q${i}`];
+      if (!found) return;
+      const readme = READMES.map((_, n) => found[`r${n}`]?.text).find(Boolean);
+      const files = LOGO_DIRS.flatMap((dir, n) =>
+        (found[`d${n}`]?.entries ?? []).filter((e) => e.type === 'blob').map((e) => (dir ? `${dir}/${e.name}` : e.name)),
+      );
+      add(repo, readme, files);
+    });
+  };
+  // Without a token there is no cheap way to list files, so only the README is read.
+  const viaRaw = (batch) =>
+    Promise.all(
+      batch.map(async (repo) => {
+        const response = await fetch(resolve('README.md', repo.owner, repo.name));
+        if (response.ok) add(repo, await response.text(), []);
+      }),
+    );
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      for (let batch; (batch = queue.shift()); ) {
+        await (token ? viaToken(batch) : viaRaw(batch)).catch((error) =>
+          console.warn(`Skipped the logos of ${batch.length} repositories: ${error.message}`),
+        );
+      }
+    }),
+  );
+  return jobs;
 }
 
 /** Drops anything private, drops forks unless asked for, and sorts oldest first. */
@@ -148,23 +204,28 @@ async function main() {
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (!token) console.warn('No GITHUB_TOKEN: archive dates will be estimated from the last push.');
 
-  // What the snapshot depends on, so one made for other settings is never reused.
-  const key = JSON.stringify([
-    config.owners.map((o) => o.login.toLowerCase()).sort(),
-    config.includeForks,
-  ]);
+  const key = snapshotKey(config);
   try {
     const all = [];
     for (const { login } of config.owners) {
       const repos = await fetchOwner(login, token);
       console.log(`${login}: ${repos.length} public repositories`);
-      all.push(...repos);
+      // Group by the name as configured, whatever its capitalization.
+      all.push(...repos.map((repo) => ({ ...repo, owner: login })));
     }
     const repos = select(all, config);
+    const logos = await saveLogos(
+      [
+        ...config.owners.map(({ login }) => ({ key: login, urls: [`https://github.com/${login}.png?size=200`] })),
+        ...(await logoCandidates(repos, token)),
+      ],
+      LOGOS,
+    );
+    console.log(`Found ${Object.keys(logos).filter((key) => key.includes('/')).length} repository logos`);
     await mkdir(new URL('.', OUT), { recursive: true });
     await writeFile(
       OUT,
-      JSON.stringify({ key, generatedAt: new Date().toISOString(), repos }, null, 2) + '\n',
+      JSON.stringify({ key, generatedAt: new Date().toISOString(), repos, logos }, null, 2) + '\n',
     );
     console.log(`Wrote ${repos.length} repositories to src/data/repos.json`);
   } catch (error) {

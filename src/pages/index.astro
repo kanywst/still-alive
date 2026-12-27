@@ -1,58 +1,48 @@
 ---
-import '@fontsource-variable/hepta-slab';
-import '@fontsource-variable/archivo';
+import '@fontsource-variable/cabin';
 import '../styles/site.css';
-import RepoCard from '../components/RepoCard.astro';
-import { freshness, loadSite, longDate, monthName, yearOf, type Repo } from '../lib/site';
+import Plot from '../components/Plot.astro';
+import { loadSite, longDate, monthName, yearOf } from '../lib/site';
 
-const { title, description, owners, repos, generatedAt } = await loadSite();
-const now = generatedAt;
+const { title, description, owners, repos, logos, generatedAt } = await loadSite();
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
-const ownerOf = new Map(owners.map((o) => [o.login.toLowerCase(), o]));
+const ownerOf = new Map(owners.map((o) => [o.login, o]));
 const items = repos.map((repo, index) => ({
   repo,
   index,
   id: `${repo.owner}/${repo.name}`.toLowerCase(),
-  owner: ownerOf.get(repo.owner.toLowerCase()) ?? owners[0]!,
+  owner: ownerOf.get(repo.owner)!,
+  logo: logos[`${repo.owner}/${repo.name}`],
 }));
 type Item = (typeof items)[number];
 
 const alive = repos.filter((r) => !r.archived).length;
 const stars = repos.reduce((sum, r) => sum + r.stars, 0);
 const oldest = items[0];
-const languages = [...new Set(repos.flatMap((r) => r.language ?? []))].sort((a, b) =>
-  a.localeCompare(b),
-);
+const languages = [...new Set(repos.flatMap((r) => r.language ?? []))].sort((a, b) => a.localeCompare(b));
 
-const thisYear = yearOf(now);
+const thisYear = yearOf(generatedAt);
 const firstYear = oldest ? yearOf(oldest.repo.createdAt) : thisYear;
 const years = Array.from({ length: thisYear - firstYear + 1 }, (_, i) => {
   const year = firstYear + i;
   return {
     year,
     items: items.filter((x) => yearOf(x.repo.createdAt) === year),
-    archived: repos.filter((r: Repo) => r.archivedAt && yearOf(r.archivedAt) === year).length,
+    archived: repos.filter((r) => r.archivedAt && yearOf(r.archivedAt) === year).length,
   };
 });
 const peak = Math.max(1, ...years.flatMap((y) => [y.items.length, y.archived]));
 
-// A busy year is easier to read month by month.
+// A busy year is easier to follow month by month.
 function groups(list: Item[]) {
   if (list.length <= 24) return [{ month: null, items: list }];
   const byMonth = Map.groupBy(list, (x) => monthName(x.repo.createdAt));
   return [...byMonth].map(([month, items]) => ({ month, items }));
 }
 
-const TILT = [-5, 3, -2, 6, -4, 2, 5];
-const ownerCSS = owners
-  .map(
-    (o) =>
-      `[data-owner-color="${o.login}"]{--owner:${o.dark}}` +
-      `[data-theme="light"] [data-owner-color="${o.login}"]{--owner:${o.light}}`,
-  )
-  .join('');
-const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const n = (value: number) => value.toLocaleString('en');
+const preview = owners[0]?.logo && Astro.site && new URL(`${base}logos/${owners[0].logo.file}`, Astro.site).href;
 ---
 
 <!doctype html>
@@ -64,6 +54,7 @@ const n = (value: number) => value.toLocaleString('en');
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    {preview && <meta property="og:image" content={preview} />}
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <script is:inline>
@@ -71,30 +62,51 @@ const n = (value: number) => value.toLocaleString('en');
         if (localStorage.getItem('still-alive:theme') === 'light') document.documentElement.dataset.theme = 'light';
       } catch {}
     </script>
-    <style is:inline set:html={ownerCSS} />
   </head>
   <body>
     <header>
-      <div class="title">
+      <div class="intro">
         <h1>{title}</h1>
-        <button id="theme" type="button">Light mode</button>
+        {
+          oldest ? (
+            <p class="summary">
+              <b>{n(repos.length)}</b> {repos.length === 1 ? 'repository' : 'repositories'}. <b>{n(alive)}</b> alive,{' '}
+              <b>{n(repos.length - alive)}</b> archived, <b>{n(stars)}</b> {stars === 1 ? 'star' : 'stars'}. The oldest,{' '}
+              <a href={`#${oldest.id}`}>{oldest.repo.name}</a>, is from {longDate(oldest.repo.createdAt)}.
+            </p>
+          ) : (
+            <p class="summary">No public repositories yet. Check the owners in still-alive.config.json.</p>
+          )
+        }
       </div>
-      {
-        oldest ? (
-          <p class="summary">
-            <b>{n(repos.length)}</b> {repos.length === 1 ? 'repository' : 'repositories'}: <b>{n(alive)}</b> alive,{' '}
-            <b>{n(repos.length - alive)}</b> archived, <b>{n(stars)}</b> {stars === 1 ? 'star' : 'stars'}. The oldest is{' '}
-            <a href={`#${oldest.id}`}>{oldest.repo.name}</a>, from {longDate(oldest.repo.createdAt)}.
-          </p>
-        ) : (
-          <p class="summary">No public repositories yet. Check the owners in still-alive.config.json.</p>
-        )
-      }
+      <figure class="chart" aria-labelledby="chart-title">
+        <figcaption id="chart-title">
+          <span><i class="created"></i>Created</span> and <span><i class="ended"></i>archived</span> each year
+        </figcaption>
+        <div class="scroll" tabindex="0" role="group" aria-labelledby="chart-title">
+          <ol>
+            {
+              years.map(({ year, items, archived }) => (
+                <li data-year={year}>
+                  <div class="bars">
+                    <span class="bar created" style={`--h:${items.length / peak}`} data-n={items.length}>
+                      <span class="sr">Created: </span><span class="v">{items.length}</span>
+                    </span>
+                    <span class="bar ended" style={`--h:${archived / peak}`} data-n={archived}>
+                      <span class="sr">Archived: </span><span class="v">{archived}</span>
+                    </span>
+                  </div>
+                  {items.length ? <a class="tick" href={`#y${year}`}>{year}</a> : <span class="tick">{year}</span>}
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </figure>
     </header>
 
     <main>
-      <form id="filters" class="filters" role="search" hidden>
-        <input type="search" name="name" placeholder="Find by name" aria-label="Find by name" autocomplete="off" />
+      <form id="filters" role="search" hidden>
         <fieldset>
           <legend class="sr">Owner</legend>
           <label><input type="radio" name="owner" value="" checked /><span>All</span></label>
@@ -102,101 +114,55 @@ const n = (value: number) => value.toLocaleString('en');
             owners.map((o) => (
               <label>
                 <input type="radio" name="owner" value={o.login} />
-                <span class="owner" data-owner-color={o.login}><i />{o.label}</span>
+                <span>
+                  {o.logo && <img class="avatar" src={`${base}logos/${o.logo.file}`} width="30" height="30" alt="" />}
+                  {o.label}
+                </span>
               </label>
             ))
           }
         </fieldset>
+        <input type="search" name="name" placeholder="Find by name" aria-label="Find by name" autocomplete="off" />
         <select name="language" aria-label="Language">
           <option value="">All languages</option>
           {languages.map((l) => <option>{l}</option>)}
         </select>
         <select name="state" aria-label="Alive or archived">
-          <option value="">Any state</option>
+          <option value="">Alive or archived</option>
           <option value="alive">Alive</option>
           <option value="archived">Archived</option>
         </select>
-        <output id="count"></output>
-        <button type="reset" id="clear" hidden>Clear</button>
-      </form>
-
-      <section class="field" aria-label="All repositories by the year they were created">
-        <p class="key">
-          <span><b class="mark house" style="--fresh:1"><i></i></b>Alive, pushed this week</span>
-          <span><b class="mark house" style="--fresh:0"><i></i></b>Alive, quiet for a year</span>
-          <span><b class="mark stone"><i></i></b>Archived</span>
-          <span>Select one to read about it</span>
-        </p>
-        {
-          years.map(({ year, items }) => (
-            <div class="row">
-              {items.length ? <a class="year" href={`#y${year}`}>{year}</a> : <span class="year">{year}</span>}
-              <div class="plots" aria-hidden="true">
-                {items.map(({ repo, id, index, owner }) => (
-                  <a
-                    href={`#${id}`}
-                    tabindex="-1"
-                    class:list={['mark', repo.archived ? 'stone' : 'house']}
-                    data-for={id}
-                    data-owner-color={owner.login}
-                    style={
-                      repo.archived
-                        ? `--tilt:${TILT[index % TILT.length]}deg`
-                        : `--fresh:${freshness(repo.pushedAt, now).toFixed(2)}`
-                    }
-                  >
-                    <i />
-                  </a>
-                ))}
-              </div>
-            </div>
-          ))
-        }
-      </section>
-
-      <section class="chart" aria-labelledby="chart-title">
-        <h2 id="chart-title">Created and archived each year</h2>
-        <p class="key"><span><b class="swatch started"></b>Created</span><span><b class="swatch ended"></b>Archived</span></p>
-        <div class="scroll" tabindex="0" role="group" aria-labelledby="chart-title">
-          <ol>
-            {
-              years.map(({ year, items, archived }) => (
-                <li data-year={year}>
-                  <div class="bars">
-                    <span class="bar started" style={`--h:${items.length / peak}`} data-n={items.length}>
-                      <span class="sr">Created: </span><span class="v">{items.length}</span>
-                    </span>
-                    <span class="bar ended" style={`--h:${archived / peak}`} data-n={archived}>
-                      <span class="sr">Archived: </span><span class="v">{archived}</span>
-                    </span>
-                  </div>
-                  <span class="tick">{year}</span>
-                </li>
-              ))
-            }
-          </ol>
+        <div id="result" hidden>
+          <output id="count"></output>
+          <button type="reset" id="clear">Clear</button>
         </div>
-      </section>
+        <button type="button" id="theme">Light mode</button>
+      </form>
 
       <p id="empty" hidden>No repository matches. Clear the filters to see everything.</p>
 
-      <div class="timeline">
+      <div class="yard">
         {
           years
             .filter((y) => y.items.length)
             .map(({ year, items }) => (
-              <section class="year-block" id={`y${year}`} aria-labelledby={`h${year}`}>
-                <h2 id={`h${year}`}>{year}</h2>
-                <div>
-                  {groups(items).map(({ month, items }) => (
-                    <div class="group">
-                      {month && <h3>{month}</h3>}
-                      <ul>
-                        {items.map((x) => <RepoCard {...x} now={now} />)}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
+              <section aria-labelledby={`y${year}`}>
+                {groups(items).map(({ month, items }, i) => (
+                  <div class="group">
+                    <ul>
+                      {items.map((x, j) => (
+                        <Plot {...x} now={generatedAt} base={base}>
+                          {j === 0 && (
+                            <div class="when">
+                              {i === 0 && <h2 id={`y${year}`}>{year}</h2>}
+                              {month && <h3>{month}</h3>}
+                            </div>
+                          )}
+                        </Plot>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </section>
             ))
         }
@@ -204,9 +170,21 @@ const n = (value: number) => value.toLocaleString('en');
     </main>
 
     <footer>
-      <p>Updated {longDate(generatedAt)} from the GitHub API.</p>
+      <p>Updated {longDate(generatedAt)}. Logos fade as the last push gets older.</p>
     </footer>
-    <div id="tip" role="presentation" hidden><b></b><span></span><span></span></div>
+
+    <dialog id="detail" aria-labelledby="detail-name">
+      <div class="picture"></div>
+      <div class="text">
+        <h2 id="detail-name"></h2>
+        <p class="life"></p>
+        <div class="body"></div>
+        <div class="actions">
+          <a class="open" href="">Open on GitHub</a>
+          <form method="dialog"><button>Close</button></form>
+        </div>
+      </div>
+    </dialog>
     <script src="../scripts/site.ts"></script>
   </body>
 </html>

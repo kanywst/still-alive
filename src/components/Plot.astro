@@ -1,0 +1,88 @@
+---
+// One repository: a plate with its logo while it is alive, a stone once it is archived.
+import type { Logo, Owner, Repo } from '../lib/site';
+import { daysBetween, duration, epitaph, freshness, monthYear, shortDate, span, yearOf } from '../lib/site';
+
+interface Props {
+  repo: Repo;
+  owner: Owner;
+  logo: Logo | undefined;
+  id: string;
+  index: number;
+  now: string;
+  base: string;
+}
+const { repo, owner, logo, id, index, now, base } = Astro.props;
+const TILT = [-1.3, 0.6, 0, 1.2, -0.5, 0, 0.9];
+const SHAPE = ['round', 'square', 'low', 'round', 'low'];
+
+const end = repo.archivedAt ?? now;
+const lived = duration(daysBetween(repo.createdAt, end));
+const style = repo.archived
+  ? `--tilt:${TILT[index % TILT.length]}deg;--at:${(index * 97) % 256}px ${(index * 61) % 256}px`
+  : `--fresh:${freshness(repo.pushedAt, now).toFixed(2)};` +
+    `--plate:${logo?.plate ?? (logo?.pale ? '#1c1f23' : '#fff')}`;
+const description = epitaph(repo.description);
+const long = repo.name.length > 16;
+---
+
+<li
+  id={id}
+  class:list={['plot', repo.archived ? 'grave' : 'living']}
+  style={style}
+  data-owner={owner.login}
+  data-name={repo.name.toLowerCase()}
+  data-language={repo.language ?? ''}
+  data-state={repo.archived ? 'archived' : 'alive'}
+  data-started={yearOf(repo.createdAt)}
+  data-ended={repo.archivedAt ? yearOf(repo.archivedAt) : ''}
+>
+  <slot />
+  <a href={repo.url}>
+    <span class:list={['face', repo.archived && ['stone', SHAPE[(index * 7) % SHAPE.length]]]}>
+      {
+        logo ? (
+          <img src={`${base}logos/${logo.file}`} width={logo.width} height={logo.height} alt="" loading="lazy" />
+        ) : (
+          !repo.archived && (
+            <span class:list={description ? 'blurb' : 'wordmark'} aria-hidden="true">
+              <span>{description || repo.name}</span>
+            </span>
+          )
+        )
+      }
+      {
+        repo.archived && (
+          <>
+            <strong class:list={[!logo && 'big', long && 'long']}>{repo.name}</strong>
+            <span class="years">{span(repo.createdAt, end)}</span>
+          </>
+        )
+      }
+    </span>
+    {
+      !repo.archived && (
+        <span class="caption">
+          <strong>{repo.name}</strong>
+          <span class="years">
+            {owner.logo && <img class="avatar" src={`${base}logos/${owner.logo.file}`} width="18" height="18" alt={owner.label} />}
+            since {monthYear(repo.createdAt)}
+          </span>
+        </span>
+      )
+    }
+  </a>
+  <div class="more" hidden>
+    <p class="about">{description || 'No description.'}</p>
+    <dl>
+      <div><dt>Owner</dt><dd>{owner.logo && <img class="avatar" src={`${base}logos/${owner.logo.file}`} width="24" height="24" alt="" loading="lazy" />}{owner.label}</dd></div>
+      <div><dt>Created</dt><dd>{shortDate(repo.createdAt)}</dd></div>
+      <div><dt>Last push</dt><dd>{shortDate(repo.pushedAt)}</dd></div>
+      {repo.archived && !repo.archivedAtIsEstimate && <div><dt>Archived</dt><dd>{shortDate(end)}, after {lived}</dd></div>}
+      {repo.language && <div><dt>Language</dt><dd>{repo.language}</dd></div>}
+      {repo.stars > 0 && <div><dt>Stars</dt><dd>{repo.stars.toLocaleString('en')}</dd></div>}
+      {repo.topics.length > 0 && <div><dt>Topics</dt><dd>{repo.topics.join(', ')}</dd></div>}
+      {repo.fork && <div><dt>Fork</dt><dd>Yes</dd></div>}
+    </dl>
+  </div>
+</li>

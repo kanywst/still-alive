@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 
 export const CONFIG_URL = new URL('../still-alive.config.json', import.meta.url);
 
-const LOGIN = /^[a-z\d](?:[a-z\d_-]*[a-z\d])?$/i;
-const HEX = /^#[\da-f]{6}$/i;
+// Some old accounts end in a hyphen.
+const LOGIN = /^[a-z\d][a-z\d_-]*$/i;
 
 /**
  * Validates the raw config and fills in defaults. Throws a message a fork owner can act on.
@@ -12,7 +12,7 @@ const HEX = /^#[\da-f]{6}$/i;
  * @returns {{
  *   title: string,
  *   description: string,
- *   owners: { login: string, label: string, color: string | null }[],
+ *   owners: { login: string, label: string }[],
  *   includeForks: boolean,
  * }}
  */
@@ -34,10 +34,7 @@ export function normalizeConfig(raw) {
     }
     if (seen.has(login.toLowerCase())) fail(`"${login}" is listed twice in "owners"`);
     seen.add(login.toLowerCase());
-    if (owner.color !== undefined && !HEX.test(owner.color)) {
-      fail(`the color of "${login}" must look like "#2a7de1"`);
-    }
-    return { login, label: owner.label || login, color: owner.color ?? null };
+    return { login, label: owner.label || login };
   });
 
   if (raw.includeForks !== undefined && typeof raw.includeForks !== 'boolean') {
@@ -49,6 +46,11 @@ export function normalizeConfig(raw) {
     owners,
     includeForks: raw.includeForks ?? false,
   };
+}
+
+/** What a snapshot depends on, so one made for other settings is never used. */
+export function snapshotKey({ owners, includeForks }) {
+  return JSON.stringify([owners.map((o) => o.login.toLowerCase()).sort(), includeForks]);
 }
 
 export async function loadConfig(url = CONFIG_URL) {

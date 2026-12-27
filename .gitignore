@@ -7,3 +7,4 @@ dist/
 .DS_Store
 # written by scripts/fetch.mjs at build time
 src/data/
+public/logos/

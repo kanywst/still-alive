@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { normalizeConfig } from '../../scripts/config.mjs';
+import { normalizeConfig, snapshotKey } from '../../scripts/config.mjs';
 
 export interface Repo {
   owner: string;
@@ -18,41 +18,37 @@ export interface Repo {
   fork: boolean;
 }
 
+export interface Logo {
+  file: string;
+  width: number;
+  height: number;
+  /** The background the picture brings along, if it has a plain one. */
+  plate: string | null;
+  opaque: boolean;
+  /** Nearly white on transparent, so it needs a dark plate. */
+  pale: boolean;
+}
+
 export interface Owner {
   login: string;
   label: string;
-  light: string;
-  dark: string;
+  logo: Logo | undefined;
 }
-
-// Validated for color-blind separation in this order. Owners past the end share gray
-// and are told apart by their label.
-const PALETTE = [
-  ['#257de0', '#338ced'],
-  ['#f47230', '#e76624'],
-  ['#00b894', '#00a888'],
-  ['#f2a600', '#d28e05'],
-  ['#ee7fac', '#e24d8b'],
-  ['#008a17', '#0aac23'],
-  ['#6a4ce2', '#9887ef'],
-  ['#ec4647', '#eb6263'],
-];
-const REST = ['#6d7580', '#98a0ab'];
 
 const json = async (path: string) => JSON.parse(await readFile(join(process.cwd(), path), 'utf8'));
 
 export async function loadSite() {
   const config = normalizeConfig(await json('still-alive.config.json'));
-  const data: { generatedAt: string; repos: Repo[] } = await json('src/data/repos.json').catch(
-    () => {
-      throw new Error('src/data/repos.json is missing. Run "npm run fetch" first.');
-    },
-  );
-  const owners: Owner[] = config.owners.map((o, i) => {
-    const [light, dark] = PALETTE[i] ?? REST;
-    return { login: o.login, label: o.label, light: o.color ?? light!, dark: o.color ?? dark! };
+  const data: { key: string; generatedAt: string; repos: Repo[]; logos: Record<string, Logo> } = await json(
+    'src/data/repos.json',
+  ).catch(() => {
+    throw new Error('src/data/repos.json is missing. Run "npm run fetch" first.');
   });
-  return { ...config, owners, repos: data.repos, generatedAt: data.generatedAt };
+  if (data.key !== snapshotKey(config) || !data.logos) {
+    throw new Error('src/data/repos.json was made for other settings. Run "npm run fetch" again.');
+  }
+  const owners: Owner[] = config.owners.map((o) => ({ ...o, logo: data.logos[o.login] }));
+  return { ...config, ...data, owners };
 }
 
 const DAY = 86_400_000;
@@ -81,6 +77,7 @@ const format = (options: Intl.DateTimeFormatOptions) => {
 };
 export const longDate = format({ day: 'numeric', month: 'long', year: 'numeric' });
 export const shortDate = format({ day: 'numeric', month: 'short', year: 'numeric' });
+export const monthYear = format({ month: 'short', year: 'numeric' });
 export const monthName = format({ month: 'long' });
 const shortMonth = format({ month: 'short' });
 export const yearOf = (iso: string) => Number(iso.slice(0, 4));
