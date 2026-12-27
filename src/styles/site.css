@@ -602,8 +602,34 @@ footer {
   }
 }
 @media (max-width: 620px) {
+  /* The repositories come first here, the chart after them. */
   body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     padding: 22px 16px 44px;
+  }
+  header {
+    display: contents;
+  }
+  .intro {
+    flex: none;
+  }
+  .chart {
+    order: 1;
+    margin-top: 56px;
+  }
+  footer {
+    order: 2;
+    margin-top: 40px;
+  }
+  h1 {
+    padding-right: 96px;
+  }
+  #theme {
+    position: absolute;
+    top: 22px;
+    right: 16px;
   }
   .chart li {
     flex-basis: 42px;
@@ -618,6 +644,7 @@ footer {
   #filters fieldset {
     flex-basis: 100%;
     gap: 0;
+    justify-content: space-between;
   }
   fieldset label > span {
     gap: 5px;
