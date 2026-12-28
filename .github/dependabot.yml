@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # Patch updates merge by themselves, so they get their own pull request.
+      patch:
+        patterns: ["*"]
+        update-types: [patch]
       npm:
         patterns: ["*"]
     ignore:
