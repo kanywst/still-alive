@@ -359,6 +359,10 @@ button:hover {
   text-decoration: none;
 }
 .face {
+/* The year is already there in large type. */
+.when h2 + h3 .year {
+  display: none;
+}
   display: flex;
   align-items: center;
   justify-content: center;

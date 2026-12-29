@@ -155,7 +155,7 @@ const preview = owners[0]?.logo && Astro.site && new URL(`${base}logos/${owners[
                           {j === 0 && (
                             <div class="when">
                               {i === 0 && <h2 id={`y${year}`}>{year}</h2>}
-                              {month && <h3>{month}</h3>}
+                              {month && <h3>{month} <span class="year">{year}</span></h3>}
                             </div>
                           )}
                         </Plot>
