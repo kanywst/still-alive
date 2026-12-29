@@ -139,6 +139,18 @@ h1 {
   color: var(--ink);
   font-weight: 600;
 }
+/* The chart in one line, for narrow screens where it comes after the repositories. */
+.tally {
+  display: none;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 14px;
+  color: var(--soft);
+}
+.tally b {
+  color: var(--ink);
+  font-weight: 600;
+}
 
 /* Yearly chart */
 .chart {
@@ -347,6 +359,10 @@ button:hover {
   font-weight: 500;
   line-height: 1;
 }
+/* The year is already there in large type. */
+.when h2 + h3 .year {
+  display: none;
+}
 .plot {
   position: relative;
   display: flex;
@@ -359,10 +375,6 @@ button:hover {
   text-decoration: none;
 }
 .face {
-/* The year is already there in large type. */
-.when h2 + h3 .year {
-  display: none;
-}
   display: flex;
   align-items: center;
   justify-content: center;
@@ -449,18 +461,6 @@ button:hover {
   color: var(--soft);
   font-size: 1rem;
 }
-.grave .face {
-  position: relative;
-  flex-direction: column;
-  gap: 6px;
-  width: calc(100% - 6px);
-  min-height: 212px;
-  padding: 24px 12px 14px;
-  text-align: center;
-  transform: rotate(var(--tilt));
-  transform-origin: 50% 100%;
-}
-/* Where the stone meets the ground */
 .caption .owner {
   display: flex;
   align-items: center;
@@ -473,6 +473,18 @@ button:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.grave .face {
+  position: relative;
+  flex-direction: column;
+  gap: 6px;
+  width: calc(100% - 6px);
+  min-height: 212px;
+  padding: 24px 12px 14px;
+  text-align: center;
+  transform: rotate(var(--tilt));
+  transform-origin: 50% 100%;
+}
+/* Where the stone meets the ground */
 .plot.grave > a {
   position: relative;
 }
@@ -508,6 +520,10 @@ button:hover {
   font-size: 1.0625rem;
   font-weight: 600;
 }
+.stone .owner {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 
 /* Details */
 #detail {
@@ -519,10 +535,6 @@ button:hover {
   background: var(--raised);
   color: var(--ink);
   overflow: auto;
-}
-.stone .owner {
-  max-width: 100%;
-  overflow-wrap: anywhere;
 }
 #detail[open] {
   display: grid;
@@ -651,6 +663,9 @@ footer {
   }
   h1 {
     padding-right: 96px;
+  }
+  .tally {
+    display: flex;
   }
   #theme {
     position: absolute;

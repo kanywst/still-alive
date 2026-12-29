@@ -22,6 +22,7 @@ themeButton.addEventListener('click', () => {
 const form = $<HTMLFormElement>('#filters');
 const plots = all<HTMLElement>('.plot');
 const bars = all<HTMLElement>('.chart li');
+const tally = all<HTMLElement>('.tally li');
 
 function apply() {
   const data = new FormData(form);
@@ -68,6 +69,12 @@ function apply() {
       bar.dataset.n = String(count[key]);
       $('.v', bar).textContent = String(count[key]);
     }
+  }
+
+  for (const li of tally) {
+    const { created } = counts.find((c) => c.li.dataset.year === li.dataset.year)!;
+    li.hidden = !created;
+    $('b', li).textContent = String(created);
   }
 
   $('#count').textContent = `Showing ${shown.length} of ${plots.length}`;

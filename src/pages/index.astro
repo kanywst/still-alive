@@ -78,6 +78,15 @@ const preview = owners[0]?.logo && Astro.site && new URL(`${base}logos/${owners[
             <p class="summary">No public repositories yet. Check the owners in still-alive.config.json.</p>
           )
         }
+        <ul class="tally" aria-label="Repositories created each year">
+          {
+            years.map(({ year, items }) => (
+              <li data-year={year} hidden={!items.length}>
+                <a href={`#y${year}`}>{year}</a>: <b>{items.length}</b>
+              </li>
+            ))
+          }
+        </ul>
       </div>
       <figure class="chart" aria-labelledby="chart-title">
         <figcaption id="chart-title">
