@@ -2,9 +2,9 @@
 
 # Still alive
 
-A timeline of someone's public GitHub repositories, from the first one to today. The living ones show their logo in color. The archived ones have it carved in stone, with their years.
+Still alive is a website that shows a person's public GitHub repositories as a timeline. Active repositories have their logo in color, and archived ones have it carved in stone, with their years.
 
-Live at <https://kanywst.github.io/still-alive/>.
+<https://kanywst.github.io/still-alive/>
 
 <img src="docs/screenshot.webp" alt="The site: repository logos on plates and gravestones, in the order they were created" width="100%">
 
@@ -15,7 +15,7 @@ Live at <https://kanywst.github.io/still-alive/>.
 3. Open the **Actions** tab and enable workflows. If the **Deploy** workflow is listed as disabled, open it and enable it too. GitHub turns scheduled workflows off in forks.
 4. Edit `still-alive.config.json` on `main` and put your name in `owners`.
 
-The commit in step 4 starts the deploy. Your site appears at `https://<you>.github.io/still-alive/`, or under the new name if you renamed the fork. No other file needs changing.
+The commit in step 4 starts the deploy. Your site appears at `https://<you>.github.io/still-alive/`, or under the new name if you renamed the fork.
 
 The site rebuilds once a day. GitHub pauses scheduled workflows in a public repository after 60 days without activity, and you can turn it back on from the Actions tab.
 
@@ -60,11 +60,11 @@ npm run preview
 
 `npm run fetch` alone refreshes the data, and `npm run dev` starts the dev server on it.
 
-The token is optional. Only GitHub's GraphQL API says when a repository was archived, and it needs a token. Without one, the last push is used instead, and logos are only taken from READMEs. The deploy workflow uses the token GitHub Actions provides, so there is nothing to set up.
+The token is optional. Without one, the date of the last push stands in for the date a repository was archived, and logos are only taken from READMEs. The deploy workflow uses the token GitHub Actions provides.
 
 ## How it works
 
-`scripts/fetch.mjs` reads the public repositories of each owner and writes `src/data/repos.json`. `scripts/logos.mjs` saves the logos to `public/logos/`. Neither is committed. Private repositories are never requested, and are dropped if one ever shows up. Astro turns them into one static page, and `scripts/check.mjs` fails the build if a repository is missing from it. `scripts/granite.mjs` drew the stone texture and only needs to run again to change it.
+All data comes from the GitHub API at build time. `scripts/fetch.mjs` reads the public repositories of each owner, `scripts/logos.mjs` saves their logos, and Astro builds one static page. Private repositories are never requested, and are dropped if one shows up. `scripts/check.mjs` fails the build if a repository is missing from the page.
 
 ## License
 
