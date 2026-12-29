@@ -82,12 +82,12 @@ export const monthName = format({ month: 'long' });
 const shortMonth = format({ month: 'short' });
 export const yearOf = (iso: string) => Number(iso.slice(0, 4));
 
-/** "2019 - 2026", or the months when it began and ended within one year. */
+/** "2019–2026", or the months when it began and ended within one year. */
 export function span(from: string, to: string) {
   const year = yearOf(to);
-  if (yearOf(from) !== year) return `${yearOf(from)} - ${year}`;
+  if (yearOf(from) !== year) return `${yearOf(from)}–${year}`;
   const [first, last] = [shortMonth(from), shortMonth(to)];
-  return first === last ? `${first} ${year}` : `${first} - ${last} ${year}`;
+  return first === last ? `${first} ${year}` : `${first}–${last} ${year}`;
 }
 
 /** The card already says it is archived, so a leading "[Archived]" only repeats it. */
