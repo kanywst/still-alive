@@ -167,6 +167,10 @@ figcaption {
   text-align: right;
   color: var(--soft);
 }
+figcaption span {
+  margin-left: 10px;
+  white-space: nowrap;
+}
 figcaption i {
   display: inline-block;
   width: 12px;
