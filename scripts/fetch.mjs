@@ -14,6 +14,7 @@ const API = 'https://api.github.com';
 const QUERY = `query ($login: String!, $cursor: String) {
   repositoryOwner(login: $login) {
     repositories(first: 100, after: $cursor, privacy: PUBLIC, ownerAffiliations: OWNER) {
+      totalCount
       pageInfo { hasNextPage endCursor }
       nodes {
         name description url createdAt pushedAt archivedAt
@@ -152,6 +153,7 @@ async function request(url, token, init = {}) {
 async function viaGraphQL(login, token) {
   const repos = [];
   let cursor = null;
+  let total;
   do {
     const response = await request(`${API}/graphql`, token, {
       method: 'POST',
@@ -160,10 +162,12 @@ async function viaGraphQL(login, token) {
     const { data, errors } = await response.json();
     if (errors?.length) throw new Error(errors.map((e) => e.message).join('; '));
     if (!data.repositoryOwner) throw notFound(login);
-    const { nodes, pageInfo } = data.repositoryOwner.repositories;
+    const { nodes, pageInfo, totalCount } = data.repositoryOwner.repositories;
+    total = totalCount;
     repos.push(...nodes.map(fromGraphQL));
     cursor = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   } while (cursor);
+  if (repos.length !== total) throw new Error(`got ${repos.length} of ${total} repositories`);
   return repos;
 }
 
@@ -209,7 +213,8 @@ async function main() {
     const all = [];
     for (const { login } of config.owners) {
       const repos = await fetchOwner(login, token);
-      console.log(`${login}: ${repos.length} public repositories`);
+      const forks = config.includeForks ? 0 : repos.filter((repo) => repo.fork).length;
+      console.log(`${login}: ${repos.length} public repositories${forks ? `, ${forks} forks left out` : ''}`);
       // Group by the name as configured, whatever its capitalization.
       all.push(...repos.map((repo) => ({ ...repo, owner: login })));
     }

@@ -64,7 +64,7 @@ The token is optional. Only GitHub's GraphQL API says when a repository was arch
 
 ## How it works
 
-`scripts/fetch.mjs` reads the public repositories of each owner and writes `src/data/repos.json`. `scripts/logos.mjs` saves the logos to `public/logos/`. Neither is committed. Private repositories are never requested, and are dropped if one ever shows up. Astro turns them into one static page. `scripts/granite.mjs` drew the stone texture and only needs to run again to change it.
+`scripts/fetch.mjs` reads the public repositories of each owner and writes `src/data/repos.json`. `scripts/logos.mjs` saves the logos to `public/logos/`. Neither is committed. Private repositories are never requested, and are dropped if one ever shows up. Astro turns them into one static page, and `scripts/check.mjs` fails the build if a repository is missing from it. `scripts/granite.mjs` drew the stone texture and only needs to run again to change it.
 
 ## License
 

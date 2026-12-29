@@ -10,7 +10,7 @@
   "scripts": {
     "fetch": "node scripts/fetch.mjs",
     "dev": "astro dev",
-    "build": "npm run fetch && astro check && astro build",
+    "build": "npm run fetch && astro check && astro build && node scripts/check.mjs",
     "preview": "astro preview",
     "test": "node --test"
   },
