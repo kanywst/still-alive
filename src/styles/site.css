@@ -431,7 +431,7 @@ button:hover {
 }
 .caption {
   display: block;
-  height: 54px;
+  min-height: 54px;
   padding-top: 9px;
 }
 .caption strong {
@@ -461,6 +461,18 @@ button:hover {
   transform-origin: 50% 100%;
 }
 /* Where the stone meets the ground */
+.caption .owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  color: var(--soft);
+}
+.caption .owner span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .plot.grave > a {
   position: relative;
 }
@@ -507,6 +519,10 @@ button:hover {
   background: var(--raised);
   color: var(--ink);
   overflow: auto;
+}
+.stone .owner {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 #detail[open] {
   display: grid;

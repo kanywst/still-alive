@@ -11,8 +11,10 @@ interface Props {
   index: number;
   now: string;
   base: string;
+  /** More than one owner on the page, so each card says whose it is. */
+  mixed: boolean;
 }
-const { repo, owner, logo, id, index, now, base } = Astro.props;
+const { repo, owner, logo, id, index, now, base, mixed } = Astro.props;
 const TILT = [-1.3, 0.6, 0, 1.2, -0.5, 0, 0.9];
 const SHAPE = ['round', 'square', 'low', 'round', 'low'];
 
@@ -56,6 +58,7 @@ const long = repo.name.length > 16;
           <>
             <strong class:list={[!logo && 'big', long && 'long']}>{repo.name}</strong>
             <span class="years">{span(repo.createdAt, end)}</span>
+            {mixed && <span class="owner">{owner.label}</span>}
           </>
         )
       }
@@ -65,9 +68,15 @@ const long = repo.name.length > 16;
         <span class="caption">
           <strong>{repo.name}</strong>
           <span class="years">
-            {owner.logo && <img class="avatar" src={`${base}logos/${owner.logo.file}`} width="18" height="18" alt={owner.label} />}
+            {!mixed && owner.logo && <img class="avatar" src={`${base}logos/${owner.logo.file}`} width="18" height="18" alt={owner.label} />}
             since {monthYear(repo.createdAt)}
           </span>
+          {mixed && (
+            <span class="owner">
+              {owner.logo && <img class="avatar" src={`${base}logos/${owner.logo.file}`} width="18" height="18" alt="" />}
+              <span>{owner.label}</span>
+            </span>
+          )}
         </span>
       )
     }

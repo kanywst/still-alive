@@ -36,7 +36,7 @@ Everything is in `still-alive.config.json`.
 | --- | --- |
 | `title` | Heading and browser tab title |
 | `description` | Description for search engines and link previews |
-| `owners` | GitHub users and organizations, one or more. Use a name, or an object to give it another label |
+| `owners` | GitHub users and organizations, one or more. Use a name, or an object to give it another label. With more than one, each repository shows its owner |
 | `includeForks` | `true` to show forks as well. Default `false` |
 
 ## Logos

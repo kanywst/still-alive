@@ -151,7 +151,7 @@ const preview = owners[0]?.logo && Astro.site && new URL(`${base}logos/${owners[
                   <div class="group">
                     <ul>
                       {items.map((x, j) => (
-                        <Plot {...x} now={generatedAt} base={base}>
+                        <Plot {...x} now={generatedAt} base={base} mixed={owners.length > 1}>
                           {j === 0 && (
                             <div class="when">
                               {i === 0 && <h2 id={`y${year}`}>{year}</h2>}
